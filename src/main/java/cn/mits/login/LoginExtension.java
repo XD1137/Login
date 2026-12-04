@@ -11,6 +11,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Sends separate welcome messages for Login-Hall's lobby and game entry points.
@@ -21,6 +24,7 @@ public final class LoginExtension implements NekoGateExtension {
     private NekoGateAPI api;
     private NekoGateAPI.Subscription joinSubscription;
     private Properties config;
+    private final AtomicBoolean active = new AtomicBoolean();
 
     @Override
     public void onEnable(NekoGateAPI api) throws IOException {
@@ -28,6 +32,7 @@ public final class LoginExtension implements NekoGateExtension {
         Path file = api.dataDirectory().resolve("login.properties");
         Files.createDirectories(file.getParent());
         this.config = loadConfig(file);
+        this.active.set(true);
         this.joinSubscription = api.events().subscribe(
                 NekoGateEvents.PlayerJoin.class, this::onPlayerJoin);
         System.out.println(PREFIX + "Enabled. Configuration: " + file.toAbsolutePath());
@@ -35,6 +40,7 @@ public final class LoginExtension implements NekoGateExtension {
 
     @Override
     public void onDisable() {
+        this.active.set(false);
         if (this.joinSubscription != null) {
             this.joinSubscription.close();
             this.joinSubscription = null;
@@ -79,21 +85,48 @@ public final class LoginExtension implements NekoGateExtension {
         String subtitle = render(property(section + ".subtitle", ""));
         String message = render(property(section + ".message", "")).replace("{player}", playerName);
 
-        boolean titleSent = false;
-        boolean messageSent = false;
-        if (!title.isBlank() || !subtitle.isBlank()) {
-            titleSent = this.api.players().sendTitle(playerName, title, subtitle,
-                    intProperty("title.fade-in", 10),
-                    intProperty("title.stay", 70),
-                    intProperty("title.fade-out", 20));
-        }
-        if (!message.isBlank()) {
-            messageSent = this.api.players().sendMessage(playerName, message);
-        }
+        int fadeIn = intProperty("title.fade-in", 10);
+        int stay = intProperty("title.stay", 70);
+        int fadeOut = intProperty("title.fade-out", 20);
+        boolean titleRequested = !title.isBlank() || !subtitle.isBlank();
+        boolean messageRequested = !message.isBlank();
+        boolean titleSent = !titleRequested || this.api.players().sendTitle(
+                playerName, title, subtitle, fadeIn, stay, fadeOut);
+        boolean messageSent = !messageRequested || this.api.players().sendMessage(playerName, message);
 
         System.out.println(PREFIX + "Join welcome: player=" + playerName
                 + " entryPort=" + port + " section=" + section
-                + " titleSent=" + titleSent + " messageSent=" + messageSent);
+                + " titleSent=" + (titleRequested && titleSent)
+                + " messageSent=" + (messageRequested && messageSent));
+
+        // The core publishes PlayerJoin once both proxy directions enter PLAY.
+        // Keep one short retry for transient connection-state changes or a send
+        // racing the final ViaProxy state transition. Never block the packet thread.
+        if ((titleRequested && !titleSent) || (messageRequested && !messageSent)) {
+            scheduleRetry(playerName, title, subtitle, message, fadeIn, stay, fadeOut,
+                    titleRequested && !titleSent, messageRequested && !messageSent);
+        }
+    }
+
+    private void scheduleRetry(String playerName, String title, String subtitle, String message,
+                               int fadeIn, int stay, int fadeOut,
+                               boolean retryTitle, boolean retryMessage) {
+        NekoGateAPI targetApi = this.api;
+        CompletableFuture.delayedExecutor(150, TimeUnit.MILLISECONDS).execute(() -> {
+            if (!this.active.get() || this.api != targetApi) return;
+            if (targetApi.players().find(playerName).isEmpty()) {
+                System.out.println(PREFIX + "Join welcome retry skipped: player=" + playerName
+                        + " reason=player_not_online");
+                return;
+            }
+
+            boolean titleSent = !retryTitle || targetApi.players().sendTitle(
+                    playerName, title, subtitle, fadeIn, stay, fadeOut);
+            boolean messageSent = !retryMessage || targetApi.players().sendMessage(playerName, message);
+            System.out.println(PREFIX + "Join welcome retry: player=" + playerName
+                    + " titleRetried=" + retryTitle + " titleSent=" + (retryTitle && titleSent)
+                    + " messageRetried=" + retryMessage + " messageSent=" + (retryMessage && messageSent));
+        });
     }
 
     private Properties loadConfig(Path file) throws IOException {
