@@ -79,7 +79,8 @@ title.fade-out=20
 - Color and formatting codes using `&` are supported (for example `&a`, `&l`, and `&r`).
 - `{player}` is replaced with the player's current name in chat messages.
 - Title timings are measured in Minecraft ticks (20 ticks = 1 second).
-- Unknown entry ports are ignored. This prevents accidental lobby/game message mix-ups.
+- Exact configured port matches select the corresponding section. If the entry port is unavailable or translated by a tunnel, the extension falls back to the first enabled welcome section (lobby first, then game) instead of silently dropping the welcome.
+- The runtime log records the player's entry port, selected section, and whether the title/chat send calls succeeded.
 - Changes are read when the extension starts; restart ViaProxy after editing the file.
 
 ## Compatibility
