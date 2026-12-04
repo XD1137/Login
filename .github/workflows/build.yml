@@ -21,6 +21,6 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Build NekoGate API
-        run: gradle -p Minecraft-Tunnel-Local/viaproxy-plugin apiJar
+        run: cd Minecraft-Tunnel-Local && gradle -p viaproxy-plugin apiJar
       - name: Build Login extension
         run: gradle clean build -PnekogateApiJar=Minecraft-Tunnel-Local/viaproxy-plugin/build/libs/nekogate-api-1.1.0.jar
