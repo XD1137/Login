@@ -47,36 +47,45 @@ public final class LoginExtension implements NekoGateExtension {
         if (event == null || event.player() == null || event.player().name() == null) return;
 
         int port = event.entryPort();
-        if (port <= 0) return;
         int lobbyPort = portProperty("lobby.port", 25565);
         int gamePort = portProperty("game.port", 25566);
         String section;
-        if (lobbyPort > 0 && port == lobbyPort) {
-            section = "lobby";
-        } else if (gamePort > 0 && port == gamePort) {
+
+        // Prefer an exact configured match. When ViaProxy cannot recover the
+        // original client-facing port (or a tunnel exposes a translated port),
+        // still show the basic lobby welcome instead of silently dropping it.
+        if (gamePort > 0 && port == gamePort) {
             section = "game";
         } else {
-            // Unknown entry points are deliberately ignored rather than showing
-            // the wrong welcome message on an unrelated proxy listener.
+            section = "lobby";
+        }
+
+        String playerName = event.player().name();
+        if (!booleanProperty(section + ".enabled", true)) {
+            System.out.println(PREFIX + "Join ignored: player=" + playerName
+                    + " entryPort=" + port + " section=" + section + " reason=disabled");
             return;
         }
 
-        if (!booleanProperty(section + ".enabled", true)) return;
-
-        String playerName = event.player().name();
         String title = render(property(section + ".title", ""));
         String subtitle = render(property(section + ".subtitle", ""));
         String message = render(property(section + ".message", "")).replace("{player}", playerName);
 
+        boolean titleSent = false;
+        boolean messageSent = false;
         if (!title.isBlank() || !subtitle.isBlank()) {
-            this.api.players().sendTitle(playerName, title, subtitle,
+            titleSent = this.api.players().sendTitle(playerName, title, subtitle,
                     intProperty("title.fade-in", 10),
                     intProperty("title.stay", 70),
                     intProperty("title.fade-out", 20));
         }
         if (!message.isBlank()) {
-            this.api.players().sendMessage(playerName, message);
+            messageSent = this.api.players().sendMessage(playerName, message);
         }
+
+        System.out.println(PREFIX + "Join welcome: player=" + playerName
+                + " entryPort=" + port + " section=" + section
+                + " titleSent=" + titleSent + " messageSent=" + messageSent);
     }
 
     private Properties loadConfig(Path file) throws IOException {
