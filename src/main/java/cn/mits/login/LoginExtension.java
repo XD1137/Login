@@ -56,8 +56,16 @@ public final class LoginExtension implements NekoGateExtension {
         // still show the basic lobby welcome instead of silently dropping it.
         if (gamePort > 0 && port == gamePort) {
             section = "game";
-        } else {
+        } else if (lobbyPort > 0 && port == lobbyPort) {
             section = "lobby";
+        } else if (booleanProperty("lobby.enabled", true)) {
+            section = "lobby";
+        } else if (booleanProperty("game.enabled", true)) {
+            section = "game";
+        } else {
+            System.out.println(PREFIX + "Join ignored: player=" + event.player().name()
+                    + " entryPort=" + port + " reason=no_enabled_welcome_section");
+            return;
         }
 
         String playerName = event.player().name();
