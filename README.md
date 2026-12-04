@@ -27,8 +27,8 @@ Without Login-Hall, set `lobby.port=-1` and set `game.port` to the proxy's norma
 Build the NekoGate API JAR from the Minecraft-Tunnel-Local checkout:
 
 ```powershell
-Push-Location ..\Minecraft-Tunnel-Local
-gradle -p viaproxy-plugin apiJar
+Push-Location ..\Minecraft-Tunnel-Local\viaproxy-plugin
+gradle apiJar
 Pop-Location
 ```
 
