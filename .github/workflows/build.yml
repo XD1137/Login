@@ -12,7 +12,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: MITS-CN/Minecraft-Tunnel-Local
+          repository: XD1137/Minecraft-Tunnel-Local
+          ref: feat/login-welcome-api
           path: Minecraft-Tunnel-Local
       - uses: actions/setup-java@v4
         with:
