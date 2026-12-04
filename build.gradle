@@ -1,0 +1,34 @@
+plugins {
+    id 'java'
+}
+
+group = 'cn.mits'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+def apiJar = providers.gradleProperty('nekogateApiJar')
+        .orElse('libs/nekogate-api-1.1.0.jar')
+        .get()
+
+dependencies {
+    // Provided by the NekoGate host; never bundle the API into this extension.
+    compileOnly files(apiJar)
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+jar {
+    archiveFileName = 'login-extension.jar'
+}
