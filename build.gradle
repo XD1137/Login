@@ -18,12 +18,9 @@ dependencies {
     compileOnly files(apiJar)
 }
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
-    }
-}
-
+// Use the JDK running Gradle (for example, JDK 25) instead of requiring
+// a separately installed Java 17 toolchain. The release flag below keeps
+// the generated classes and accessible JDK APIs compatible with Java 17.
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 17
