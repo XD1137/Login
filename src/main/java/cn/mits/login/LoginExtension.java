@@ -47,10 +47,13 @@ public final class LoginExtension implements NekoGateExtension {
         if (event == null || event.player() == null || event.player().name() == null) return;
 
         int port = event.entryPort();
+        if (port <= 0) return;
+        int lobbyPort = portProperty("lobby.port", 25565);
+        int gamePort = portProperty("game.port", 25566);
         String section;
-        if (port == intProperty("lobby.port", 25565)) {
+        if (lobbyPort > 0 && port == lobbyPort) {
             section = "lobby";
-        } else if (port == intProperty("game.port", 25566)) {
+        } else if (gamePort > 0 && port == gamePort) {
             section = "game";
         } else {
             // Unknown entry points are deliberately ignored rather than showing
@@ -114,6 +117,16 @@ public final class LoginExtension implements NekoGateExtension {
             return Math.max(0, Math.min(value, 12000));
         } catch (NumberFormatException ignored) {
             System.err.println(PREFIX + "Invalid integer for " + key + "; using " + fallback);
+            return fallback;
+        }
+    }
+
+    private int portProperty(String key, int fallback) {
+        try {
+            int value = Integer.parseInt(property(key, Integer.toString(fallback)));
+            return value >= -1 && value <= 65535 ? value : fallback;
+        } catch (NumberFormatException ignored) {
+            System.err.println(PREFIX + "Invalid port for " + key + "; using " + fallback);
             return fallback;
         }
     }
