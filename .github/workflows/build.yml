@@ -26,3 +26,9 @@ jobs:
           gradle -p /tmp/Minecraft-Tunnel-Local/viaproxy-plugin apiJar
       - name: Build Login extension
         run: gradle clean build -PnekogateApiJar=/tmp/Minecraft-Tunnel-Local/viaproxy-plugin/build/libs/nekogate-api-1.1.0.jar
+      - name: Upload Login extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: login-extension
+          path: build/libs/login-extension.jar
+          if-no-files-found: error
