@@ -30,8 +30,8 @@ The build uses the JDK that runs Gradle; it does not require a separate Java 17 
 Publish the NekoGate API 1.6.0 artifact to your local Maven repository from the current Minecraft-Tunnel-Local `main` checkout:
 
 ```powershell
-Push-Location ..\\Minecraft-Tunnel-Local\\viaproxy-plugin
-gradle publishToMavenLocal
+Push-Location ..\\Minecraft-Tunnel-Local
+gradle :viaproxy-plugin:publishToMavenLocal
 Pop-Location
 ```
 
