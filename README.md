@@ -38,7 +38,7 @@ Pop-Location
 Then build this project, pointing Gradle at the generated API JAR:
 
 ```powershell
-gradle clean build -PnekogateApiJar=..\Minecraft-Tunnel-Local\viaproxy-plugin\build\libs\nekogate-api-1.1.0.jar
+gradle clean build -PnekogateApiJar=..\Minecraft-Tunnel-Local\viaproxy-plugin\build\libs\nekogate-api-1.6.0.jar
 ```
 
 The output is `build/libs/login-extension.jar`.
