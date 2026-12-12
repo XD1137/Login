@@ -10,20 +10,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - name: Check out NekoGate core
+        uses: actions/checkout@v4
         with:
           repository: XD1137/Minecraft-Tunnel-Local
           ref: fix/nekogate-ecosystem-audit
           path: Minecraft-Tunnel-Local
+      - name: Check out shared CommandAPI
+        uses: actions/checkout@v4
+        with:
+          repository: XD1137/ViaProxy-CommandAPI
+          ref: main
+          path: ViaProxy-CommandAPI
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - uses: dtolnay/rust-toolchain@stable
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build NekoGate API
+        with:
+          gradle-version: '9.1.0'
+      - name: Prepare isolated source trees
         run: |
           cp -a Minecraft-Tunnel-Local /tmp/Minecraft-Tunnel-Local
-          gradle -p /tmp/Minecraft-Tunnel-Local/viaproxy-plugin publishToMavenLocal
+          cp -a ViaProxy-CommandAPI /tmp/ViaProxy-CommandAPI
+      - name: Test Rust proxy
+        working-directory: /tmp/Minecraft-Tunnel-Local
+        run: cargo test --locked
+      - name: Build shared CommandAPI
+        run: gradle -p /tmp/ViaProxy-CommandAPI clean build --no-daemon
+      - name: Build NekoGate ViaProxy plugin
+        run: gradle -p /tmp/Minecraft-Tunnel-Local/viaproxy-plugin clean build --no-daemon -PcommandApiJar=/tmp/ViaProxy-CommandAPI/build/libs/ViaProxy-CommandAPI-0.1.0-SNAPSHOT.jar
+      - name: Publish NekoGate API
+        run: gradle -p /tmp/Minecraft-Tunnel-Local/viaproxy-plugin publishToMavenLocal
       - name: Build Login extension
         run: gradle clean build
       - name: Upload Login extension
