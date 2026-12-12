@@ -6,19 +6,16 @@ group = 'cn.mits'
 version = '1.0.0'
 
 repositories {
+    mavenLocal()
     mavenCentral()
 }
 
-def apiJar = providers.gradleProperty('nekogateApiJar')
-        .orElse('libs/nekogate-api-1.6.0.jar')
-        .get()
-
 dependencies {
-    // Provided by the NekoGate host; never bundle the API into this extension.
-    compileOnly files(apiJar)
+    // Published by the NekoGate core build; the host supplies it at runtime.
+    compileOnly('cn.mits:nekogate-api:1.6.0')
     testImplementation('org.junit.jupiter:junit-jupiter:5.11.4')
     testRuntimeOnly('org.junit.platform:junit-platform-launcher:1.11.4')
-    testRuntimeOnly files(apiJar)
+    testRuntimeOnly('cn.mits:nekogate-api:1.6.0')
 }
 
 // Use the JDK running Gradle (for example, JDK 25) instead of requiring
