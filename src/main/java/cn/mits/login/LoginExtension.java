@@ -28,6 +28,7 @@ public final class LoginExtension implements NekoGateExtension {
 
     @Override
     public void onEnable(NekoGateAPI api) throws IOException {
+        verifyApiVersion();
         this.api = api;
         Path file = api.dataDirectory().resolve("login.properties");
         Files.createDirectories(file.getParent());
@@ -36,6 +37,16 @@ public final class LoginExtension implements NekoGateExtension {
         this.joinSubscription = api.events().subscribe(
                 NekoGateEvents.PlayerJoin.class, this::onPlayerJoin);
         System.out.println(PREFIX + "Enabled. Configuration: " + file.toAbsolutePath());
+    }
+
+    private static void verifyApiVersion() {
+        try {
+            int major = NekoGateAPI.class.getField("API_VERSION").getInt(null);
+            int minor = NekoGateAPI.class.getField("API_MINOR_VERSION").getInt(null);
+            NekoGateApiCompatibility.requireVersion(major, minor);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Could not read the runtime NekoGate API version", error);
+        }
     }
 
     @Override
