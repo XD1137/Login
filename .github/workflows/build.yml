@@ -23,7 +23,7 @@ jobs:
       - name: Build NekoGate API
         run: |
           cp -a Minecraft-Tunnel-Local /tmp/Minecraft-Tunnel-Local
-          gradle -p /tmp/Minecraft-Tunnel-Local :viaproxy-plugin:publishToMavenLocal
+          gradle -p /tmp/Minecraft-Tunnel-Local/viaproxy-plugin publishToMavenLocal
       - name: Build Login extension
         run: gradle clean build
       - name: Upload Login extension
