@@ -23,9 +23,9 @@ jobs:
       - name: Build NekoGate API
         run: |
           cp -a Minecraft-Tunnel-Local /tmp/Minecraft-Tunnel-Local
-          gradle -p /tmp/Minecraft-Tunnel-Local/viaproxy-plugin apiJar
+          gradle -p /tmp/Minecraft-Tunnel-Local/viaproxy-plugin publishToMavenLocal
       - name: Build Login extension
-        run: gradle clean build -PnekogateApiJar=/tmp/Minecraft-Tunnel-Local/viaproxy-plugin/build/libs/nekogate-api-1.6.0.jar
+        run: gradle clean build
       - name: Upload Login extension
         uses: actions/upload-artifact@v4
         with:
