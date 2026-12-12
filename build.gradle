@@ -16,11 +16,18 @@ def apiJar = providers.gradleProperty('nekogateApiJar')
 dependencies {
     // Provided by the NekoGate host; never bundle the API into this extension.
     compileOnly files(apiJar)
+    testImplementation('org.junit.jupiter:junit-jupiter:5.11.4')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher:1.11.4')
+    testRuntimeOnly files(apiJar)
 }
 
 // Use the JDK running Gradle (for example, JDK 25) instead of requiring
 // a separately installed Java 17 toolchain. The release flag below keeps
 // the generated classes and accessible JDK APIs compatible with Java 17.
+tasks.test {
+    useJUnitPlatform()
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 17
