@@ -90,22 +90,41 @@ public final class LoginExtension implements NekoGateExtension {
         int fadeOut = intProperty("title.fade-out", 20);
         boolean titleRequested = !title.isBlank() || !subtitle.isBlank();
         boolean messageRequested = !message.isBlank();
-        boolean titleSent = !titleRequested || this.api.players().sendTitle(
-                playerName, title, subtitle, fadeIn, stay, fadeOut);
-        boolean messageSent = !messageRequested || this.api.players().sendMessage(playerName, message);
+        // PlayerJoin is published from inside the backend packet handler. Do not
+        // inject packets re-entrantly while ViaVersion is still translating that
+        // packet; defer the first welcome send until the current packet has left
+        // the pipeline.
+        scheduleInitialSend(playerName, port, section, title, subtitle, message,
+                fadeIn, stay, fadeOut, titleRequested, messageRequested);
+    }
 
-        System.out.println(PREFIX + "Join welcome: player=" + playerName
-                + " entryPort=" + port + " section=" + section
-                + " titleSent=" + (titleRequested && titleSent)
-                + " messageSent=" + (messageRequested && messageSent));
+    private void scheduleInitialSend(String playerName, int port, String section,
+                                     String title, String subtitle, String message,
+                                     int fadeIn, int stay, int fadeOut,
+                                     boolean titleRequested, boolean messageRequested) {
+        NekoGateAPI targetApi = this.api;
+        CompletableFuture.delayedExecutor(150, TimeUnit.MILLISECONDS).execute(() -> {
+            if (!this.active.get() || this.api != targetApi) return;
+            if (targetApi.players().find(playerName).isEmpty()) {
+                System.out.println(PREFIX + "Join welcome skipped: player=" + playerName
+                        + " reason=player_not_online");
+                return;
+            }
 
-        // The core publishes PlayerJoin once both proxy directions enter PLAY.
-        // Keep one short retry for transient connection-state changes or a send
-        // racing the final ViaProxy state transition. Never block the packet thread.
-        if ((titleRequested && !titleSent) || (messageRequested && !messageSent)) {
-            scheduleRetry(playerName, title, subtitle, message, fadeIn, stay, fadeOut,
-                    titleRequested && !titleSent, messageRequested && !messageSent);
-        }
+            boolean titleSent = !titleRequested || targetApi.players().sendTitle(
+                    playerName, title, subtitle, fadeIn, stay, fadeOut);
+            boolean messageSent = !messageRequested || targetApi.players().sendMessage(playerName, message);
+
+            System.out.println(PREFIX + "Join welcome: player=" + playerName
+                    + " entryPort=" + port + " section=" + section
+                    + " titleSent=" + (titleRequested && titleSent)
+                    + " messageSent=" + (messageRequested && messageSent));
+
+            if ((titleRequested && !titleSent) || (messageRequested && !messageSent)) {
+                scheduleRetry(playerName, title, subtitle, message, fadeIn, stay, fadeOut,
+                        titleRequested && !titleSent, messageRequested && !messageSent);
+            }
+        });
     }
 
     private void scheduleRetry(String playerName, String title, String subtitle, String message,
