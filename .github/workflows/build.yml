@@ -34,7 +34,7 @@ jobs:
         run: |
           cp -a Minecraft-Tunnel-Local /tmp/Minecraft-Tunnel-Local
           cp -a ViaProxy-CommandAPI /tmp/ViaProxy-CommandAPI
-      - name: Test Rust core (bounded IPC responses and connection permits)
+      - name: Test Rust core (JNA fixes and bounded IPC responses)
         working-directory: /tmp/Minecraft-Tunnel-Local
         run: cargo test --locked
       - name: Build shared CommandAPI
