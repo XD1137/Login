@@ -66,12 +66,15 @@ public final class LoginExtension implements NekoGateExtension {
         int port = event.entryPort();
         int lobbyPort = portProperty("lobby.port", 25565);
         int gamePort = portProperty("game.port", 25566);
+        String route = event.route();
         String section;
 
-        // Prefer an exact configured match. When ViaProxy cannot recover the
-        // original client-facing port (or a tunnel exposes a translated port),
-        // still show the basic lobby welcome instead of silently dropping it.
-        if (gamePort > 0 && port == gamePort) {
+        // Login-Hall's route metadata is authoritative when available. This
+        // distinguishes lobby/game sessions even when both share one TCP port.
+        if ("lobby".equalsIgnoreCase(route) || "game".equalsIgnoreCase(route)) {
+            section = route.toLowerCase(java.util.Locale.ROOT);
+        // Backward-compatible fallback for proxies without route metadata.
+        } else if (gamePort > 0 && port == gamePort) {
             section = "game";
         } else if (lobbyPort > 0 && port == lobbyPort) {
             section = "lobby";
@@ -81,7 +84,8 @@ public final class LoginExtension implements NekoGateExtension {
             section = "game";
         } else {
             System.out.println(PREFIX + "Join ignored: player=" + event.player().name()
-                    + " entryPort=" + port + " reason=no_enabled_welcome_section");
+                    + " entryPort=" + port + " route=" + route
+                    + " reason=no_enabled_welcome_section");
             return;
         }
 
