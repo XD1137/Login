@@ -12,10 +12,10 @@ repositories {
 
 dependencies {
     // Published by the NekoGate core build; the host supplies it at runtime.
-    compileOnly('cn.mits:nekogate-api:1.6.0')
+    compileOnly('cn.mits:nekogate-api:1.7.0')
     testImplementation('org.junit.jupiter:junit-jupiter:5.11.4')
     testRuntimeOnly('org.junit.platform:junit-platform-launcher:1.11.4')
-    testRuntimeOnly('cn.mits:nekogate-api:1.6.0')
+    testRuntimeOnly('cn.mits:nekogate-api:1.7.0')
 }
 
 // Use the JDK running Gradle (for example, JDK 25) instead of requiring
